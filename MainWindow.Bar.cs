@@ -21,7 +21,7 @@ public partial class MainWindow
     /// <summary>True while Bar mode is at rest: collapsed, nothing to show, and the reveal time has run out.</summary>
     private bool BarIsIdle =>
         _settings is not null && _settings.Mode == IslandMode.Bar && _state is not null && !_state.IsExpanded
-        && _state.Transient is null && _state.PersistentView == IslandView.Clock && !IslandHidden
+        && _state.Transient is null && _state.PersistentView is IslandView.Clock or IslandView.Media && !IslandHidden
         && DateTime.UtcNow >= _barRevealUntil;
 
     private void WireBar()
@@ -48,7 +48,7 @@ public partial class MainWindow
         var seconds = Math.Clamp(_settings.BarRevealSeconds, 1, 60);
 
         // being open (or anything on show) keeps the pill out; the clock starts when it folds back
-        if (_state.IsExpanded || _state.Transient is not null || _state.PersistentView != IslandView.Clock)
+        if (_state.IsExpanded || _state.Transient is not null || _state.PersistentView is not (IslandView.Clock or IslandView.Media))
             _barRevealUntil = now.AddSeconds(seconds);
         else if (CursorNearBar())
             _barRevealUntil = now.AddSeconds(seconds);

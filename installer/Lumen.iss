@@ -1,4 +1,4 @@
-; D-Island - Copyright 2026 h7 (ibuildrigs) and contributors.
+﻿; D-Island - Copyright 2026 h7 (ibuildrigs) and contributors.
 ; Licensed under the D-Island License 1.0; see LICENSE.txt and NOTICE.txt.
 
 ; D-Island installer (Inno Setup 6). Build with tools\build-installer.ps1, which publishes the app and
@@ -46,7 +46,7 @@ MinVersion=10.0.19041
 OutputDir=..\artifacts
 OutputBaseFilename=Lumen-Setup-{#AppVersion}
 SetupIconFile={#IconFile}
-UninstallDisplayIcon={app}\DIsland.exe
+UninstallDisplayIcon={app}\Lumen.exe
 UninstallDisplayName=Lumen
 WizardStyle=modern
 WizardSizePercent=110
@@ -91,27 +91,27 @@ Source: "..\PRIVACY.txt"; Flags: dontcopy
 Source: "..\TERMS.txt"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
-Name: "{autoprograms}\Lumen"; Filename: "{app}\DIsland.exe"; Comment: "Lumen — a personal island for Windows"
-Name: "{autoprograms}\Lumen Settings"; Filename: "{app}\DIsland.exe"; Parameters: "--settings"; Comment: "Open Lumen settings"
+Name: "{autoprograms}\Lumen"; Filename: "{app}\Lumen.exe"; Comment: "Lumen — a personal island for Windows"
+Name: "{autoprograms}\Lumen Settings"; Filename: "{app}\Lumen.exe"; Parameters: "--settings"; Comment: "Open Lumen settings"
 Name: "{autoprograms}\How to use Lumen"; Filename: "{app}\HowToUse.html"; Comment: "The Lumen guide"
 Name: "{autoprograms}\Lumen Privacy"; Filename: "{app}\PRIVACY.txt"; Comment: "What Lumen processes (LICENSE.txt and NOTICE.txt are in the same folder)"
-Name: "{autodesktop}\Lumen"; Filename: "{app}\DIsland.exe"; Tasks: desktopicon
+Name: "{autodesktop}\Lumen"; Filename: "{app}\Lumen.exe"; Tasks: desktopicon
 
 [Registry]
 ; The same value D-Island's own "Start with Windows" setting uses (Services\StartupManager.cs).
-Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "DIsland"; ValueData: """{app}\DIsland.exe"""; Tasks: startup; Flags: uninsdeletevalue
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "Lumen"; ValueData: """{app}\Lumen.exe"""; Tasks: startup; Flags: uninsdeletevalue
 
 [Run]
 Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\Identity\setup-identity.ps1"""; StatusMsg: "Setting up notifications and the Windows calendar (Windows may ask for permission)..."; Tasks: identity; Flags: runhidden waituntilterminated
-Filename: "{app}\DIsland.exe"; Description: "Start Lumen now"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\Lumen.exe"; Description: "Start Lumen now"; Flags: nowait postinstall skipifsilent
 ; Automatic updates run this installer silently (from Lumen's updater): reopen the island afterwards.
-Filename: "{app}\DIsland.exe"; Flags: nowait; Check: WizardSilent
+Filename: "{app}\Lumen.exe"; Flags: nowait; Check: WizardSilent
 Filename: "{app}\HowToUse.html"; Description: "Open the guide"; Flags: postinstall shellexec skipifsilent unchecked
 
 [UninstallRun]
 ; The identity package (if it was set up) and its signing key in the user's certificate store. The
 ; machine-wide trust entry needs admin rights and is left; without the key it can't sign anything.
-Filename: "powershell.exe"; Parameters: "-NoProfile -Command ""Get-AppxPackage -Name DIsland | Remove-AppxPackage; Get-ChildItem Cert:\CurrentUser\My | Where-Object Subject -eq 'CN=D-Island Dev' | Remove-Item"""; Flags: runhidden; RunOnceId: "RemoveIdentity"
+Filename: "powershell.exe"; Parameters: "-NoProfile -Command ""Get-AppxPackage -Name DIsland | Remove-AppxPackage; Get-AppxPackage -Name Lumen | Remove-AppxPackage; Get-ChildItem Cert:\CurrentUser\My | Where-Object { $_.FriendlyName -like '*package signing' } | Remove-Item"""; Flags: runhidden; RunOnceId: "RemoveIdentity"
 
 [Code]
 { After the licence: what Lumen processes (PRIVACY.txt), before the how-to guide. Plus
@@ -142,7 +142,7 @@ procedure CloseIsland();
 var
   ResultCode: Integer;
 begin
-  Exec(ExpandConstant('{sys}\taskkill.exe'), '/f /im DIsland.exe', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  Exec(ExpandConstant('{sys}\taskkill.exe'), '/f /im Lumen.exe', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
   Sleep(400);
 end;
 

@@ -26,7 +26,15 @@ public static class WhatsNew
 
     public static readonly IReadOnlyList<Release> Releases = new[]
     {
-        new Release(new Version(1, 3, 2), new[]
+        new Release(new Version(1, 4, 0), new[]
+        {
+            new Item("\uE7C3", "#FF0A84FF", "Renamed to Lumen",
+                "New app name and Lumen.exe. Your settings and data carry over."),
+            new Item("\uE8A7", "#FF30D158", "Copy, then click",
+                "Copy a file path, folder, link or terminal command and click the Copied pill to open it."),
+            new Item("\uE73E", "#FFFF9F0A", "Fixes",
+                "Smoother glass edges, thin bar mode works while music plays, and Phone Link notifications show the real sender."),
+        }),        new Release(new Version(1, 3, 2), new[]
         {
             new Item("", "#FF0A84FF", "Settings chrome",
                 "One custom title bar, nav icons, smoother scrolling, and fields that no longer sit on top of their labels."),
@@ -72,7 +80,7 @@ public static class WhatsNew
             new Item("", "#FF5AC8FA", "Your town in Weather",
                 "With \"My location\", the weather page now shows where you are instead of \"My location\"."),
             new Item("", "#FFFF9F0A", "Hide shortcut works everywhere",
-                "If another app already uses the shortcut, D-Island still responds to it, and Settings tells you."),
+                "If another app already uses the shortcut, Lumen still responds to it, and Settings tells you."),
             new Item("", "#FFBF5AF2", "What's new",
                 "This window, after every update. Find it again in Settings > Updates."),
         }),

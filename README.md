@@ -4,6 +4,16 @@ A Dynamic Island–style overlay for Windows 10/11 — music, focus, Clara, clip
 
 **Made by Vibhor Maheshwari** · Studio: [Webser](https://webser.app)
 
+## Screenshots
+
+Real captures of the running app (Liquid Glass over my own wallpaper), not mock-ups.
+
+| | |
+|---|---|
+| ![Home](docs/screenshots/home.png) | ![Clara](docs/screenshots/assistant.png) |
+| ![System](docs/screenshots/vitals.png) | ![Weather](docs/screenshots/weather.png) |
+| ![Focus](docs/screenshots/focus.png) | ![Apps](docs/screenshots/apps.png) |
+
 ## Download
 
 **[Lumen-Setup-1.3.1.exe](https://github.com/vibhoram/lumen-app/releases/latest/download/Lumen-Setup-1.3.1.exe)** · [All releases](https://github.com/vibhoram/lumen-app/releases)

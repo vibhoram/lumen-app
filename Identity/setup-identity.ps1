@@ -1,24 +1,24 @@
-# D-Island - Copyright 2026 h7 (ibuildrigs) and contributors.
+﻿# D-Island - Copyright 2026 h7 (ibuildrigs) and contributors.
 # Licensed under the D-Island License 1.0; see LICENSE.txt and NOTICE.txt.
 
-# Gives DIsland.exe a package identity (needed for reading notifications and the Windows calendar) by
+# Gives Lumen.exe a package identity (needed for reading notifications and the Windows calendar) by
 # registering a *sparse* package: only a manifest, whose "external location" is the folder holding the
 # exe. Nothing is copied or installed besides that registration.
 #
 #   1. Gets makeappx/signtool from Microsoft's Microsoft.Windows.SDK.BuildTools NuGet package (cached).
-#   2. Creates a self-signed code-signing certificate "CN=D-Island Dev" in the current user's store.
+#   2. Creates a self-signed code-signing certificate "CN=Lumen Dev" in the current user's store.
 #   3. Trusts it machine-wide (Local Machine\Trusted People): the ONLY step that needs admin, so it runs
 #      in a separate elevated process and Windows shows one UAC prompt.
 #   4. Packs and signs the manifest, and registers it with the exe's folder as external location.
 #
-# Run again after moving the exe to another folder. Undo: Get-AppxPackage DIsland | Remove-AppxPackage
+# Run again after moving the exe to another folder. Undo: Get-AppxPackage Lumen | Remove-AppxPackage
 # (and remove the certificate from certlm.msc > Trusted People, and certmgr.msc > Personal).
 param(
     [string]$ExeDir = (Split-Path $PSScriptRoot -Parent),
     [switch]$Restart
 )
 $ErrorActionPreference = 'Stop'
-$publisher = 'CN=D-Island Dev'
+$publisher = 'CN=Lumen Dev'
 $toolsVersion = '10.0.26100.1742'
 $work = Join-Path $env:LOCALAPPDATA 'DIsland\Identity'
 $log = Join-Path $work 'setup.log'
@@ -26,7 +26,7 @@ New-Item -ItemType Directory -Force $work | Out-Null
 Start-Transcript -Path $log -Force | Out-Null
 
 try {
-    if (-not (Test-Path (Join-Path $ExeDir 'DIsland.exe'))) { throw "DIsland.exe not found in $ExeDir" }
+    if (-not (Test-Path (Join-Path $ExeDir 'Lumen.exe'))) { throw "Lumen.exe not found in $ExeDir" }
 
     # ---- 1. packaging tools
     $toolsDir = Join-Path $work "BuildTools.$toolsVersion"
@@ -46,7 +46,7 @@ try {
     if (-not $cert) {
         Write-Host 'Creating the signing certificate...'
         $cert = New-SelfSignedCertificate -Type Custom -Subject $publisher -KeyUsage DigitalSignature `
-            -FriendlyName 'D-Island package signing' -CertStoreLocation Cert:\CurrentUser\My `
+            -FriendlyName 'Lumen package signing' -CertStoreLocation Cert:\CurrentUser\My `
             -NotAfter (Get-Date).AddYears(10) -TextExtension @('2.5.29.37={text}1.3.6.1.5.5.7.3.3', '2.5.29.19={text}')
     }
 
@@ -54,7 +54,7 @@ try {
     $trusted = Get-ChildItem Cert:\LocalMachine\TrustedPeople | Where-Object Thumbprint -eq $cert.Thumbprint
     if (-not $trusted) {
         Write-Host 'Trusting the certificate (Windows will ask for permission)...'
-        $cer = Join-Path $work 'D-Island.cer'
+        $cer = Join-Path $work 'Lumen.cer'
         Export-Certificate -Cert $cert -FilePath $cer | Out-Null
         $import = "Import-Certificate -FilePath '$cer' -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null"
         $p = Start-Process powershell.exe -Verb RunAs -Wait -PassThru -WindowStyle Hidden `
@@ -86,23 +86,23 @@ try {
         $g.Dispose(); $bmp.Dispose()
     }
 
-    $msix = Join-Path $work 'DIsland.msix'
+    $msix = Join-Path $work 'Lumen.msix'
     & $makeappx pack /d $stage /p $msix /nv /o | Out-Host
     if ($LASTEXITCODE -ne 0) { throw "makeappx failed ($LASTEXITCODE)" }
     & $signtool sign /fd SHA256 /sha1 $cert.Thumbprint /s My $msix | Out-Host
     if ($LASTEXITCODE -ne 0) { throw "signtool failed ($LASTEXITCODE)" }
 
-    Get-AppxPackage -Name DIsland | Remove-AppxPackage -ErrorAction SilentlyContinue
+    Get-AppxPackage -Name DIsland | Remove-AppxPackage -ErrorAction SilentlyContinue; Get-AppxPackage -Name Lumen | Remove-AppxPackage -ErrorAction SilentlyContinue
     Add-AppxPackage -Path $msix -ExternalLocation $ExeDir
-    $pkg = Get-AppxPackage -Name DIsland
+    $pkg = Get-AppxPackage -Name Lumen
     if (-not $pkg) { throw 'The package did not register' }
     Write-Host "Registered $($pkg.PackageFullName) for $ExeDir"
 
     if ($Restart) {
         # Identity applies to processes started after registration.
-        Get-Process DIsland -ErrorAction SilentlyContinue | Stop-Process -Force
+        Get-Process Lumen -ErrorAction SilentlyContinue | Stop-Process -Force
         Start-Sleep -Milliseconds 800
-        Start-Process (Join-Path $ExeDir 'DIsland.exe')
+        Start-Process (Join-Path $ExeDir 'Lumen.exe')
     }
     Write-Host 'OK'
     $code = 0

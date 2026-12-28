@@ -1,4 +1,4 @@
-# D-Island - Copyright 2026 h7 (ibuildrigs) and contributors.
+﻿# D-Island - Copyright 2026 h7 (ibuildrigs) and contributors.
 # Licensed under the D-Island License 1.0; see LICENSE.txt and NOTICE.txt.
 
 # Checks that the running D-Island window stays above other windows that overlap it
@@ -10,7 +10,7 @@ public delegate bool EnumProc(System.IntPtr h, System.IntPtr l);
 [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(System.IntPtr h, out uint pid);
 [System.Runtime.InteropServices.DllImport("user32.dll", CharSet=System.Runtime.InteropServices.CharSet.Unicode)] public static extern int GetClassName(System.IntPtr h, System.Text.StringBuilder s, int n);
 '@
-$islandPid = (Get-Process DIsland).Id
+$islandPid = (Get-Process Lumen).Id
 
 function Get-Z([IntPtr]$hwnd) {
     $script:z = 0; $script:found = @{}

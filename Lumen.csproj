@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
@@ -8,12 +8,12 @@
     <UseWindowsForms>true</UseWindowsForms>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <AssemblyName>DIsland</AssemblyName>
+    <AssemblyName>Lumen</AssemblyName>
     <RootNamespace>DIsland</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Lumen.ico</ApplicationIcon>
     <Product>Lumen</Product>
-    <Version>1.3.2</Version>
+    <Version>1.4.0</Version>
     <Description>Lumen, a personal island for Windows</Description>
     <Authors>vibhoram</Authors>
     <Company>vibhoram</Company>

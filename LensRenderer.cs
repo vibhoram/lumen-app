@@ -340,6 +340,7 @@ internal sealed class LensRenderer : IDisposable
             _context.VSSetShader(_vs);
             _context.PSSetShader(_ps);
             _context.PSSetConstantBuffer(0, _cb);
+            if (_frameSrv is null) return false;
             _context.PSSetShaderResource(0, _frameSrv);
             _context.PSSetSampler(0, _sampler);
             _context.Draw(3, 0);

@@ -1,10 +1,10 @@
-# D-Island - Copyright 2026 h7 (ibuildrigs) and contributors.
+﻿# D-Island - Copyright 2026 h7 (ibuildrigs) and contributors.
 # Licensed under the D-Island License 1.0; see LICENSE.txt and NOTICE.txt.
 
 # Builds the installer on a Windows runner and publishes the GitHub release with BOTH assets the
 # in-app updater needs: Lumen-Setup-<v>.exe and Lumen-Setup-<v>.exe.sha256.
 #
-#   - Push a tag v<x.y.z> (matching <Version> in DIsland.csproj) to release it, or
+#   - Push a tag v<x.y.z> (matching <Version> in Lumen.csproj) to release it, or
 #   - run it by hand from the Actions tab with an existing tag (e.g. to rebuild v1.1.0).
 #
 # Release notes come from .github/release-notes.md ({VERSION} and {SHA256} are filled in).
@@ -49,8 +49,8 @@ jobs:
       - name: Check the tag matches the csproj version
         shell: powershell
         run: |
-          $version = ([xml](Get-Content DIsland.csproj)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
-          if ("v$version" -ne $env:TAG) { throw "Tag $env:TAG doesn't match <Version>$version</Version> in DIsland.csproj" }
+          $version = ([xml](Get-Content Lumen.csproj)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
+          if ("v$version" -ne $env:TAG) { throw "Tag $env:TAG doesn't match <Version>$version</Version> in Lumen.csproj" }
           "VERSION=$version" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
 
       - name: Install Inno Setup 6

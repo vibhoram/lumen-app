@@ -180,6 +180,11 @@ public sealed class NotificationService : IDisposable
         }
     }
 
+    private static readonly System.Text.RegularExpressions.Regex PhoneLinkBoiler = new(
+        @"^(from\s+)?(your\s+)?phone(\s+link)?$|^via\s+phone\s+link$", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Compiled);
+    private static readonly System.Text.RegularExpressions.Regex PhoneLinkCategory = new(
+        @"^(e-?mail|emails|message|messages|sms|text message|call|missed call|notification|notifications|voicemail)$", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Compiled);
+
     private async Task<IslandNotification?> ReadAsync(UserNotification n)
     {
         try
@@ -196,6 +201,23 @@ public sealed class NotificationService : IDisposable
                 appId = n.AppInfo.AppUserModelId;
             }
             catch (Exception) { /* some system notifications have no app info */ }
+
+            // Phone Link relays a phone's notification as "<category> / from Phone Link / ...": the real
+            // sender and message are further down, so drop the boilerplate and keep the category as the label.
+            if (appId.Contains("YourPhone", StringComparison.OrdinalIgnoreCase) || appName.Contains("Phone Link", StringComparison.OrdinalIgnoreCase))
+            {
+                var real = texts.Where(t => !PhoneLinkBoiler.IsMatch(t.Trim())).ToList();
+                if (real.Count > 0)
+                {
+                    if (real.Count > 1 && PhoneLinkCategory.IsMatch(real[0].Trim()))
+                    {
+                        appName = "Phone · " + real[0].Trim();
+                        real.RemoveAt(0);
+                    }
+                    else appName = "Phone Link";
+                    texts = real;
+                }
+            }
 
             return new IslandNotification(n.Id, appName, appId, texts[0], string.Join("\n", texts.Skip(1)), n.CreationTime)
             {

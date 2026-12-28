@@ -1,4 +1,4 @@
-// D-Island - Copyright 2026 h7 (ibuildrigs) and contributors.
+﻿// D-Island - Copyright 2026 h7 (ibuildrigs) and contributors.
 // Licensed under the D-Island License 1.0; see LICENSE.txt and NOTICE.txt.
 
 using System.Diagnostics;
@@ -1034,6 +1034,8 @@ public partial class MainWindow : Window
 
     // ---------------------------------------------------------------- rendering
 
+    private FrameworkElement? _barHiddenView;
+
     private void Render()
     {
         // Hidden (shortcut / tray): skip layout and animation entirely; catch up when shown.
@@ -1063,15 +1065,24 @@ public partial class MainWindow : Window
                 radius = BarHeight / 2;
             }
         }
-        if (view == ClockView)
+        // the resting view (clock, or music playing quietly) hides inside the thin line; clear any running fade
+        // first, or it would hold the old value
+        if (_barHiddenView is not null && (_barHiddenView != view || !BarIsIdle))
         {
-            // the clock hides inside the thin line; clear any running fade first, or it would hold the old value
-            var wanted = BarIsIdle ? 0.0 : 1.0;
-            if (Math.Abs(ClockView.Opacity - wanted) > 0.01 || BarIsIdle)
-            {
-                ClockView.BeginAnimation(OpacityProperty, null);
-                ClockView.Opacity = wanted;
-            }
+            _barHiddenView.BeginAnimation(OpacityProperty, null);
+            _barHiddenView.Opacity = 1;
+            _barHiddenView = null;
+        }
+        if (BarIsIdle && !_state.IsExpanded)
+        {
+            view.BeginAnimation(OpacityProperty, null);
+            view.Opacity = 0;
+            _barHiddenView = view;
+        }
+        else if (view == ClockView && Math.Abs(ClockView.Opacity - 1) > 0.01)
+        {
+            ClockView.BeginAnimation(OpacityProperty, null);
+            ClockView.Opacity = 1;
         }
 
         SwitchTo(view);
@@ -2895,6 +2906,16 @@ public partial class MainWindow : Window
             return;
         }
 
+        // "Copied <path/link/command>": one click does the offered action instead of expanding.
+        if (!_state.IsExpanded && _state.Transient == IslandView.Info && _infoAction is { } act)
+        {
+            _infoAction = null;
+            _hoverSuppressed = true;
+            _state.DismissTransient();
+            act();
+            return;
+        }
+
         // Like tapping on iPhone: a click on the collapsed music activity (or its bubble) opens the
         // music app instead of expanding; hovering still expands.
         if (!_state.IsExpanded && _settings.ClickOpensMediaApp && _state.Transient is null
@@ -3702,6 +3723,7 @@ public partial class MainWindow : Window
     {
         // Hidden: nothing to show, and animating an invisible window would only cost CPU.
         if (IslandHidden || !_state.CanShowTransient(priority) || (Quiet && priority < TransientPriority.TimerDone)) return;
+        _infoAction = null;
         InfoGlyph.Text = glyph;
         InfoGlyph.Foreground = glyphBrush ?? Brushes.White;
         InfoTitle.Text = title;
@@ -3742,9 +3764,65 @@ public partial class MainWindow : Window
             ClipboardKind.Text => ("", copy.Preview),
             _ => ("", null),
         };
-        ShowInfo(TransientPriority.Clipboard, 340, glyph, "Copied", detail, seconds: Math.Min(_settings.AlertSeconds, 1.5));
+        var hint = "";
+        var action = copy.Kind == ClipboardKind.Text ? ClipboardAction(out hint) : null;
+        if (action is not null) detail = hint;
+        ShowInfo(TransientPriority.Clipboard, 340, glyph, "Copied", detail, seconds: action is null ? Math.Min(_settings.AlertSeconds, 1.5) : 4);
+        _infoAction = action; // set after ShowInfo, which clears any older one
     }
 
+    private Action? _infoAction;
+
+    private static readonly System.Text.RegularExpressions.Regex CommandLike = new(
+        @"^(PS [A-Z]:\\[^>]*>\s*|[A-Z]:\\[^>]*>\s*|\$\s+)?(git|npm|npx|pnpm|yarn|dotnet|python3?|py|pip3?|winget|choco|scoop|cd|dir|ls|ping|curl|wget|ipconfig|netstat|tasklist|taskkill|sfc|dism|chkdsk|powershell|pwsh|cmd|node|cargo|go|docker|ssh|scp|get-\w+|set-\w+|invoke-\w+|start-process|remove-item|new-item)\b",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Compiled);
+
+    /// <summary>
+    /// What a click on the "Copied" pill can do with the text: open a copied file/folder path or link, or open a
+    /// terminal for a copied command. The command is never run for the user: it stays on the clipboard to paste.
+    /// </summary>
+    private Action? ClipboardAction(out string hint)
+    {
+        hint = "";
+        string text;
+        try { text = Clipboard.GetText(); }
+        catch (Exception) { return null; }
+        text = text.Trim().Trim('"', '\'');
+        if (text.Length is 0 or > 1000) return null;
+        if (text.Contains('\n')) return CommandLike.IsMatch(text.TrimStart()) ? TerminalAction(out hint) : null;
+
+        if ((text.Length > 2 && text[1] == ':' && char.IsLetter(text[0])) || text.StartsWith(@"\\"))
+        {
+            try
+            {
+                if (System.IO.Directory.Exists(text)) { hint = "Click to open folder"; return () => OpenShell(text); }
+                if (System.IO.File.Exists(text)) { hint = "Click to open file"; return () => OpenShell(text); }
+            }
+            catch (Exception) { /* not a usable path */ }
+        }
+        if (Uri.TryCreate(text, UriKind.Absolute, out var uri) && (uri.Scheme == "http" || uri.Scheme == "https") && !text.Contains(' '))
+        {
+            hint = "Click to open link";
+            return () => OpenShell(text);
+        }
+        return CommandLike.IsMatch(text) ? TerminalAction(out hint) : null;
+    }
+
+    private static Action TerminalAction(out string hint)
+    {
+        hint = "Click to open terminal, then paste";
+        return () =>
+        {
+            try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("wt.exe") { UseShellExecute = true }); }
+            catch (Exception) { OpenShell("powershell.exe"); }
+        };
+    }
+
+    private static void OpenShell(string target)
+    {
+        try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(target) { UseShellExecute = true }); }
+        catch (Exception ex) { App.LogError(ex); }
+    }
     private void OnPasteShortcut()
     {
         if (!_typing) ShowInfo(TransientPriority.Clipboard, 340, "", "Pasted",

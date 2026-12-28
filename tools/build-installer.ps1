@@ -1,11 +1,11 @@
-# D-Island - Copyright 2026 h7 (ibuildrigs) and contributors.
+﻿# D-Island - Copyright 2026 h7 (ibuildrigs) and contributors.
 # Licensed under the D-Island License 1.0; see LICENSE.txt and NOTICE.txt.
 
 # Builds the Lumen installer: artifacts\Lumen-Setup-<version>.exe
 #
 #   1. Generates DIsland.ico (the black pill with a green dot, as in the tray) if it's missing.
 #   2. Publishes a self-contained Release build (no .NET install needed on the target PC).
-#   3. Compiles installer\DIsland.iss with Inno Setup 6 (winget install JRSoftware.InnoSetup).
+#   3. Compiles installer\Lumen.iss with Inno Setup 6 (winget install JRSoftware.InnoSetup).
 #   4. Writes the .sha256 file the in-app updater checks.
 #
 # Code signing (optional; removes the "unknown publisher" SmartScreen warning once the certificate has
@@ -100,12 +100,12 @@ New-PillImage 164 314 (Join-Path $installerDir 'wizard-large.bmp') $true
 New-PillImage 328 628 (Join-Path $installerDir 'wizard-large-2x.bmp') $true
 
 # ---- 2. self-contained publish
-$version = ([xml](Get-Content (Join-Path $root 'DIsland.csproj'))).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
+$version = ([xml](Get-Content (Join-Path $root 'Lumen.csproj'))).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
 if (-not $version) { $version = '1.0.0' }
 $publish = Join-Path $root 'artifacts\publish'
 Remove-Item $publish -Recurse -Force -ErrorAction SilentlyContinue
 Write-Host "Publishing Lumen $version (self-contained, win-x64)..."
-dotnet publish (Join-Path $root 'DIsland.csproj') -c Release -r win-x64 --self-contained true `
+dotnet publish (Join-Path $root 'Lumen.csproj') -c Release -r win-x64 --self-contained true `
     -p:PublishReadyToRun=false -p:DebugType=none -o $publish
 if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed ($LASTEXITCODE)" }
 
@@ -134,7 +134,7 @@ if ($pfx) {
     if (-not $cert) { throw 'The signing certificate has no private key.' }
     $signArgs = @('sign', '/fd', 'sha256', '/tr', 'http://timestamp.digicert.com', '/td', 'sha256', '/sha1', $cert.Thumbprint, '/s', 'My')
     Write-Host "Signing the app as $($cert.Subject)..."
-    & $signtool @signArgs (Join-Path $publish 'DIsland.exe') (Join-Path $publish 'DIsland.dll') | Out-Null
+    & $signtool @signArgs (Join-Path $publish 'Lumen.exe') (Join-Path $publish 'Lumen.dll') | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "signtool failed ($LASTEXITCODE)" }
 }
 
@@ -149,7 +149,7 @@ if ($signArgs) {
     $tool = '$q' + $signtool + '$q ' + (($signArgs | ForEach-Object { if ($_ -match '\s') { '$q' + $_ + '$q' } else { $_ } }) -join ' ') + ' $f'
     $isccArgs += @('/DSign', "/Sdisland=$tool")
 }
-& $iscc @isccArgs (Join-Path $root 'installer\DIsland.iss') | Out-Host
+& $iscc @isccArgs (Join-Path $root 'installer\Lumen.iss') | Out-Host
 $isccExit = $LASTEXITCODE
 if ($tempPfx) { Remove-Item $tempPfx -Force -ErrorAction SilentlyContinue }
 # Imported only for this build: remove it again, unless it was already in the store.
@@ -157,7 +157,7 @@ if ($cert -and $before -notcontains $cert.Thumbprint) { Remove-Item "Cert:\Curre
 if ($isccExit -ne 0) { throw "ISCC failed ($isccExit)" }
 # ---- 4. checksum file: the in-app updater only installs a release that has one, and verifies against it
 $setup = Join-Path $root "artifacts\Lumen-Setup-$version.exe"
-if (-not (Test-Path $setup)) { throw "Installer not found at $setup (check OutputBaseFilename in DIsland.iss)" }
+if (-not (Test-Path $setup)) { throw "Installer not found at $setup (check OutputBaseFilename in Lumen.iss)" }
 if ($signArgs) {
     $signature = Get-AuthenticodeSignature $setup
     if (-not $signature.SignerCertificate) { throw "The setup isn't signed ($($signature.Status))" }
