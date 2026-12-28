@@ -360,18 +360,21 @@ internal sealed class GpuBlurBackdrop : IDisposable
         _root3?.SetOpacity(Math.Clamp(opacity, 0, 1));
 
         // Pill ∪ side-bubble circles. HTTRANSPARENT alone does not pass clicks to other processes.
+        // Region is padded 3px so the anti-aliased DComp clip edge is never cut by the (aliased) GDI region;
+        // a tight region made the glass rim look jagged.
+        const int pad = 3;
         var region = NativeMethods.CreateRoundRectRgn(
-            (int)Math.Floor(x) - 1, (int)Math.Floor(y) - 1,
-            (int)Math.Ceiling(x + width) + 1, (int)Math.Ceiling(y + height) + 1,
-            Math.Max(2, (int)(radius * 2)), Math.Max(2, (int)(radius * 2)));
+            (int)Math.Floor(x) - pad, (int)Math.Floor(y) - pad,
+            (int)Math.Ceiling(x + width) + pad, (int)Math.Ceiling(y + height) + pad,
+            Math.Max(2, (int)((radius + pad) * 2)), Math.Max(2, (int)((radius + pad) * 2)));
         if (circles is { Length: > 0 })
         {
             foreach (var c in circles)
             {
                 if (c.Size < 2) continue;
                 var ellipse = NativeMethods.CreateEllipticRgn(
-                    (int)Math.Floor(c.X) - 1, (int)Math.Floor(c.Y) - 1,
-                    (int)Math.Ceiling(c.X + c.Size) + 1, (int)Math.Ceiling(c.Y + c.Size) + 1);
+                    (int)Math.Floor(c.X) - pad, (int)Math.Floor(c.Y) - pad,
+                    (int)Math.Ceiling(c.X + c.Size) + pad, (int)Math.Ceiling(c.Y + c.Size) + pad);
                 NativeMethods.CombineRgn(region, region, ellipse, NativeMethods.RGN_OR);
                 NativeMethods.DeleteObject(ellipse);
             }
