@@ -1,4 +1,4 @@
-// D-Island (personal fork) - context awareness: step aside in full-screen games and video, stay quiet in calls.
+﻿// D-Island (personal fork) - context awareness: step aside in full-screen games and video, stay quiet in calls.
 
 using System.Diagnostics;
 using System.Runtime.InteropServices;
@@ -85,6 +85,19 @@ public partial class MainWindow
     {
         foreach (Window w in Application.Current.Windows)
             if (w is SettingsWindow { IsVisible: true }) return true;
+        return false;
+    }
+
+    /// <summary>True while the cursor is over the Settings window (scrolling in there must not count as a shake).</summary>
+    private static bool CursorOverSettings()
+    {
+        if (!NativeMethods.GetCursorPos(out var c)) return false;
+        foreach (Window w in Application.Current.Windows)
+        {
+            if (w is not SettingsWindow { IsVisible: true }) continue;
+            var h = new System.Windows.Interop.WindowInteropHelper(w).Handle;
+            if (NativeMethods.GetWindowRect(h, out var rc) && c.X >= rc.Left && c.X <= rc.Right && c.Y >= rc.Top && c.Y <= rc.Bottom) return true;
+        }
         return false;
     }
 }
