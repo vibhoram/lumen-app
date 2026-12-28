@@ -295,6 +295,8 @@ public partial class MainWindow : Window
             // Alarm / notification action pills: don't expand out from under the buttons.
             // Only skip when that alert is actually what's on the pill (a stuck flag used to block hover forever).
             if (_state.CurrentView is IslandView.TimerDone or IslandView.Notification) return;
+            // The Copied pill is a button (open path / link / terminal): hovering it must not swallow it.
+            if (_state.CurrentView == IslandView.Info && _infoAction is not null) return;
             SetExpanded(true);
         };
         _leavePoll.Tick += OnLeavePoll;
