@@ -3767,12 +3767,25 @@ public partial class MainWindow : Window
             _ => ("", null),
         };
         var hint = "";
-        var action = copy.Kind == ClipboardKind.Text ? ClipboardAction(out hint) : null;
+        var action = copy.Kind == ClipboardKind.Text ? ClipboardAction(out hint) : copy.Kind == ClipboardKind.Files ? FileAction(out hint) : null;
         if (action is not null) detail = hint;
         ShowInfo(TransientPriority.Clipboard, 340, glyph, "Copied", detail, seconds: action is null ? Math.Min(_settings.AlertSeconds, 1.5) : 4);
         _infoAction = action; // set after ShowInfo, which clears any older one
     }
 
+    /// <summary>Files copied in Explorer: click the pill to open the first one (a folder opens in Explorer).</summary>
+    private static Action? FileAction(out string hint)
+    {
+        hint = "";
+        try
+        {
+            var files = Clipboard.GetFileDropList();
+            if (files.Count == 0 || files[0] is not { Length: > 0 } first) return null;
+            hint = files.Count == 1 ? "Click to open" : $"Click to open first of {files.Count}";
+            return () => OpenShell(first);
+        }
+        catch (Exception) { return null; }
+    }
     private Action? _infoAction;
 
     private static readonly System.Text.RegularExpressions.Regex CommandLike = new(
