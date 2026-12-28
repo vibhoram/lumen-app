@@ -1,4 +1,4 @@
-// D-Island - Copyright 2026 h7 (ibuildrigs) and contributors.
+﻿// D-Island - Copyright 2026 h7 (ibuildrigs) and contributors.
 // Licensed under the D-Island License 1.0; see LICENSE.txt and NOTICE.txt.
 
 using System.Diagnostics;
@@ -133,7 +133,7 @@ public partial class SettingsWindow : Window
         var style = Section("STYLE");
         Choice(style, "Shape", new[] { (IslandMode.DynamicIsland, "Dynamic Island"), (IslandMode.Notch, "Notch"), (IslandMode.Bar, "Thin bar") },
             () => s.Mode, v => s.Mode = v);
-        if (s.Mode == IslandMode.Bar) Slider(style, "Stay a pill for", 2, 30, 1, () => s.BarRevealSeconds, v => s.BarRevealSeconds = v, v => $"{v:0} s");
+        if (s.Mode == IslandMode.Bar) Slider(style, "Stay a pill for", 0, 30, 1, () => s.BarRevealSeconds, v => s.BarRevealSeconds = v, v => v < 0.5 ? "instant" : $"{v:0} s");
         Slider(style, "Size", 0.75, 1.5, 0.05, () => s.IslandScale, v => s.IslandScale = v, v => $"{v * 100:0}%");
         if (s.ShowAdvanced)
         {

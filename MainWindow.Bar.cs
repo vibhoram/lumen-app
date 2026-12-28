@@ -1,4 +1,4 @@
-// Lumen (personal fork) - "Thin bar" mode: at rest the island is a hairline of glass near the top centre of the screen.
+﻿// Lumen (personal fork) - "Thin bar" mode: at rest the island is a hairline of glass near the top centre of the screen.
 // Hover it and it springs open into the normal island; after you leave, it stays a pill for a chosen number of seconds
 // and then folds back into the line. Anything running (music, a timer, a notification, an alarm) shows as usual.
 
@@ -16,7 +16,7 @@ public partial class MainWindow
 
     private DateTime _barRevealUntil = DateTime.MinValue;
     private bool _barWasIdle;
-    private readonly DispatcherTimer _barTimer = new() { Interval = TimeSpan.FromMilliseconds(120) };
+    private readonly DispatcherTimer _barTimer = new() { Interval = TimeSpan.FromMilliseconds(40) };
 
     /// <summary>True while Bar mode is at rest: collapsed, nothing to show, and the reveal time has run out.</summary>
     private bool BarIsIdle =>
@@ -45,7 +45,7 @@ public partial class MainWindow
             return;
         }
         var now = DateTime.UtcNow;
-        var seconds = Math.Clamp(_settings.BarRevealSeconds, 1, 60);
+        var seconds = Math.Clamp(_settings.BarRevealSeconds, 0, 60);
 
         // being open (or anything on show) keeps the pill out; the clock starts when it folds back
         if (_state.IsExpanded || _state.Transient is not null || _state.PersistentView is not (IslandView.Clock or IslandView.Media))
