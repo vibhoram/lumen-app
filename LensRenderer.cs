@@ -1,4 +1,4 @@
-// D-Island (personal fork) - GPU Liquid Glass lens: Desktop Duplication -> Direct3D 11 shader -> DirectComposition.
+﻿// D-Island (personal fork) - GPU Liquid Glass lens: Desktop Duplication -> Direct3D 11 shader -> DirectComposition.
 //
 // The island's backdrop engine (GpuBlurBackdrop) already blurs what is behind the pill on the GPU. This adds
 // the part a blur can't do: the curved rim bends the background. The screen is duplicated as a GPU texture
@@ -25,6 +25,20 @@ internal sealed class LensRenderer : IDisposable
         public float Radius, Bevel, Strength, Light;
         public float MonW, MonH, OriginX, OriginY;
         public float Blur, Dispersion, Shine, Saturation;
+        public float TouchX, TouchY, TouchI, TouchR;
+    }
+
+    private float _touchX, _touchY, _touchI, _touchR = 60, _light = -2.35f;
+
+    /// <summary>Light from a touch: position in glass-window pixels, intensity 0..1 and radius in pixels. Redraws at once.</summary>
+    public void SetTouch(float x, float y, float intensity, float radius, float light = -2.35f)
+    {
+        lock (_lock)
+        {
+            _touchX = x; _touchY = y; _touchI = intensity; _touchR = radius; _light = light;
+            _params.TouchX = x; _params.TouchY = y; _params.TouchI = intensity; _params.TouchR = radius; _params.Light = light;
+            if (_haveFrame && _shapeSet && Stage >= 2 && !_paused) RenderLocked();
+        }
     }
 
     private readonly object _lock = new();
@@ -191,9 +205,11 @@ internal sealed class LensRenderer : IDisposable
             _params = new Params
             {
                 RectX = x + w / 2, RectY = y + h / 2, RectW = w / 2, RectH = h / 2,
-                Radius = radius, Bevel = bevel, Strength = strength, Light = -2.35f,
+                // Thicker (bigger) glass bends more, like the larger menus in Apple's talk: 0.9x on a small pill, up to 1.25x on a big panel.
+                Radius = radius, Bevel = bevel, Strength = strength * (0.9f + 0.35f * Math.Clamp((Math.Min(w, h) - 36f) / 220f, 0f, 1f)), Light = _light,
                 MonW = _monW, MonH = _monH, OriginX = _origX, OriginY = _origY,
                 Blur = blur, Dispersion = dispersion, Shine = shine, Saturation = 1.12f,
+                TouchX = _touchX, TouchY = _touchY, TouchI = _touchI, TouchR = _touchR,
             };
             _shapeSet = true;
             if (_haveFrame && Stage >= 2 && !_paused) RenderLocked();

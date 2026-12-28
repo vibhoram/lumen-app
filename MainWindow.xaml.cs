@@ -146,6 +146,7 @@ public partial class MainWindow : Window
         WireContext();
         WireMonitors();
         WireBar();
+        WireTouchGlow();
         ActivityBubble.IsVisibleChanged += (_, _) => UpdateBubbleRings();
         ActivityBubble.SizeChanged += (_, _) => UpdateBubbleRings();
         ActivityStrand.SizeChanged += (_, _) => UpdateGpuShape();
@@ -2695,7 +2696,8 @@ public partial class MainWindow : Window
 
         // Shadow
         var shadow = Math.Clamp(_settings.ShadowStrength, 0, 1) * strength;
-        _shadow.Opacity = shadow;
+        _shadowBase = shadow;
+        _shadow.Opacity = Math.Min(1, shadow * _shadowAdapt);
         PillShape.Effect = shadow > 0.01 ? _shadow : null;
 
         // Accents

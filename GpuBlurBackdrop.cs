@@ -214,7 +214,11 @@ internal sealed class GpuBlurBackdrop : IDisposable
         _device.Commit();
     }
 
-    public bool LensActive => _lens is not null;
+    public bool LensActive => _lens is not null && _lensVisual is not null;
+
+    /// <summary>Touch light for the lens rim: screen-pixel position of the pointer, intensity 0..1, radius in pixels.</summary>
+    public void SetTouch(int screenX, int screenY, float intensity, float radius, float light = -2.35f) =>
+        _lens?.SetTouch(screenX - _bounds.Left, screenY - _bounds.Top, intensity, radius, light);
 
 #if DEBUG
     public string LensDebug(string pngPath)
