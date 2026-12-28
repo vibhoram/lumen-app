@@ -1,4 +1,4 @@
-<!-- D-Island - Copyright 2026 h7 (ibuildrigs) and contributors.
+﻿<!-- D-Island - Copyright 2026 h7 (ibuildrigs) and contributors.
      Licensed under the D-Island License 1.0; see LICENSE.txt and NOTICE.txt. -->
 <Window x:Class="DIsland.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -896,7 +896,7 @@
             <Ellipse Width="6" Height="6" Fill="#E6101014" Stroke="#66FFFFFF" StrokeThickness="0.8" />
             <Path x:Name="MediaDiscRing" StrokeThickness="2.2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" IsHitTestVisible="False" />
             <Border x:Name="MediaSourceBadge" Width="14" Height="14" CornerRadius="7" Background="#FF2DD4FF" HorizontalAlignment="Right"
-                    VerticalAlignment="Top" Margin="0,-3,-3,0" Visibility="Collapsed">
+                    VerticalAlignment="Top" Margin="0,1,1,0" Visibility="Collapsed">
                 <TextBlock x:Name="MediaSourceBadgeText" FontSize="9" FontWeight="Bold" Foreground="#FF06222B" HorizontalAlignment="Center" VerticalAlignment="Center" />
             </Border>
         </Grid>
@@ -936,7 +936,7 @@
             <Ellipse x:Name="CarryIcon" Margin="5" Visibility="Collapsed" />
             <TextBlock x:Name="CarryGlyph" Style="{StaticResource Glyph}" FontSize="15" Text="&#xE77F;" />
             <Border x:Name="CarryBadge" Width="15" Height="15" CornerRadius="8" Background="#FFFF453A" HorizontalAlignment="Right"
-                    VerticalAlignment="Top" Margin="0,-3,-3,0" Visibility="Collapsed">
+                    VerticalAlignment="Top" Margin="0,1,1,0" Visibility="Collapsed">
                 <TextBlock x:Name="CarryBadgeText" FontSize="9.5" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" />
             </Border>
         </Grid>

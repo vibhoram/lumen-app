@@ -1,4 +1,4 @@
-// D-Island - Copyright 2026 h7 (ibuildrigs) and contributors.
+﻿// D-Island - Copyright 2026 h7 (ibuildrigs) and contributors.
 // Licensed under the D-Island License 1.0; see LICENSE.txt and NOTICE.txt.
 
 using System.Runtime.InteropServices;
@@ -382,7 +382,7 @@ internal sealed class GpuBlurBackdrop : IDisposable
         NativeMethods.SetWindowRgn(_hwnd, region, false); // the system owns the region after this
         _device.Commit();
         // Lens stays on the pill only — short side bubbles cannot host a bevel ring.
-        _lens?.SetShape(x, y, width, height, radius, _bounds.Left, _bounds.Top, Math.Min(4f, blurRadius * 0.25f), _lensStrength, 0.02f, _lensShine);
+        _lens?.SetShape(x, y, width, height, radius, _bounds.Left, _bounds.Top, Math.Min(9f, blurRadius * 0.55f), _lensStrength, 0.02f, _lensShine);
     }
 
     public void Dispose()
