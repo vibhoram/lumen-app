@@ -366,7 +366,9 @@ internal sealed class GpuBlurBackdrop : IDisposable
         // Pill ∪ side-bubble circles. HTTRANSPARENT alone does not pass clicks to other processes.
         // Region is padded 3px so the anti-aliased DComp clip edge is never cut by the (aliased) GDI region;
         // a tight region made the glass rim look jagged.
-        const int pad = 3;
+        // With side bubbles the clip is a plain rectangle, so the region IS the edge: pull it 1px inside and let the
+        // lens (anti-aliased) draw the outermost pixels. Without bubbles the rounded DComp clip is the edge.
+        var pad = _lens is not null && circles is { Length: > 0 } ? -1 : 3;
         var region = NativeMethods.CreateRoundRectRgn(
             (int)Math.Floor(x) - pad, (int)Math.Floor(y) - pad,
             (int)Math.Ceiling(x + width) + pad, (int)Math.Ceiling(y + height) + pad,
@@ -386,7 +388,7 @@ internal sealed class GpuBlurBackdrop : IDisposable
         NativeMethods.SetWindowRgn(_hwnd, region, false); // the system owns the region after this
         _device.Commit();
         // Lens stays on the pill only — short side bubbles cannot host a bevel ring.
-        _lens?.SetShape(x, y, width, height, radius, _bounds.Left, _bounds.Top, Math.Min(9f, blurRadius * 0.55f), _lensStrength, 0.02f, _lensShine);
+        _lens?.SetShape(x, y, width, height, radius, _bounds.Left, _bounds.Top, Math.Min(9f, blurRadius * 0.55f), _lensStrength, 0.02f, _lensShine, circles);
     }
 
     public void Dispose()

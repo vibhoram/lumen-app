@@ -28,6 +28,8 @@ internal sealed class LensRenderer : IDisposable
         public float TouchX, TouchY, TouchI, TouchR;
     }
 
+    private readonly List<Params> _extra = new();
+    private ID3D11BlendState? _blend;
     private float _touchX, _touchY, _touchI, _touchR = 60, _light = -2.35f;
 
     /// <summary>Light from a touch: position in glass-window pixels, intensity 0..1 and radius in pixels. Redraws at once.</summary>
@@ -192,7 +194,7 @@ internal sealed class LensRenderer : IDisposable
 
     /// <summary>The island's rounded shape in glass-window pixels, plus the window's position on screen. Rendered at once.</summary>
     public void SetShape(float x, float y, float w, float h, float radius, int screenLeft, int screenTop,
-        float blur, float strength, float dispersion, float shine)
+        float blur, float strength, float dispersion, float shine, (float X, float Y, float Size)[]? circles = null)
     {
         lock (_lock)
         {
@@ -211,6 +213,22 @@ internal sealed class LensRenderer : IDisposable
                 Blur = blur, Dispersion = dispersion, Shine = shine, Saturation = 1.12f,
                 TouchX = _touchX, TouchY = _touchY, TouchI = _touchI, TouchR = _touchR,
             };
+            // Side bubbles get the same lens (own rim, bend and highlight) so their edges are as smooth as the pill's.
+            _extra.Clear();
+            if (circles is { Length: > 0 })
+            {
+                foreach (var c in circles)
+                {
+                    if (c.Size < 6) continue;
+                    var half = c.Size / 2;
+                    var bb = Math.Min(Math.Max(10f, half * 1.1f), 26f);
+                    var p = _params;
+                    p.RectX = c.X + half; p.RectY = c.Y + half; p.RectW = half; p.RectH = half;
+                    p.Radius = half; p.Bevel = bb; p.Strength = strength * 0.7f;
+                    p.TouchI = 0;
+                    _extra.Add(p);
+                }
+            }
             _shapeSet = true;
             if (_haveFrame && Stage >= 2 && !_paused) RenderLocked();
         }
@@ -326,7 +344,23 @@ internal sealed class LensRenderer : IDisposable
         _context.PSSetConstantBuffer(0, _cb);
         _context.PSSetShaderResource(0, _frameSrv);
         _context.PSSetSampler(0, _sampler);
+        _blend ??= _device.CreateBlendState(new BlendDescription
+        {
+            RenderTarget = { [0] = new RenderTargetBlendDescription
+            {
+                BlendEnable = true,
+                SourceBlend = Blend.One, DestinationBlend = Blend.InverseSourceAlpha, BlendOperation = BlendOperation.Add,
+                SourceBlendAlpha = Blend.One, DestinationBlendAlpha = Blend.InverseSourceAlpha, BlendOperationAlpha = BlendOperation.Add,
+                RenderTargetWriteMask = ColorWriteEnable.All,
+            } },
+        });
+        _context.OMSetBlendState(_blend);
         _context.Draw(3, 0);
+        foreach (var extra in _extra)
+        {
+            _context.UpdateSubresource(extra, _cb);
+            _context.Draw(3, 0);
+        }
         Mark("present");
         _swap.Present(0, PresentFlags.None);
         Mark("presented");
